@@ -45,7 +45,9 @@ dependencies. Serve locally with `python3 -m http.server 8000`.
   at once and prints the result beside it.
   State lives in `localStorage` under
   `christianity.bulletins.v1` and syncs through `sync.js`. The other pages show
-  the Bulletins nav link only on an unlocked device.
+  the Bulletins nav link only on an unlocked device. The home-screen app has
+  no address bar, so there the link shows on a locked device too and leads to
+  the passcode.
 - `passages.html` — favorite passages. Each entry is a reference and a note
   written in the `editor.js` editor, and prints its King James text the way a Bulletins reading does.
   The list sorts in text order (the order of the books of the Bible, Genesis at
