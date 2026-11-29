@@ -10,7 +10,7 @@
  */
 
 /** SHA-256 of the stretched passcode. scripts/passcode.mjs keeps it level with sync.js. */
-const VERIFIER = '9d016c417b18e772570f78a1eceb3d5707662fb712ad80d2b2e2b92b00d6df79';
+const VERIFIER = '405d6cc1f1081b1d2a04c128e3918195f690f4ed74e1ee6d33af67efd0017403';
 
 /** Pages on these origins may call the store. Pages served by the Worker itself need no entry. */
 const ORIGINS = ['https://skiproads01.github.io'];

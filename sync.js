@@ -16,11 +16,11 @@
   'use strict';
 
   var KEY_NAME = 'christianity.bulletins.key';
-  var SALT = '008e53c663e24e8b39fefec0ff59e176';
-  var VERIFIER = '9d016c417b18e772570f78a1eceb3d5707662fb712ad80d2b2e2b92b00d6df79';
+  var SALT = '4b7ba37a91f4ac42ce6e479ed161e991';
+  var VERIFIER = '405d6cc1f1081b1d2a04c128e3918195f690f4ed74e1ee6d33af67efd0017403';
   var ROUNDS = 310000;
-  var WHERE_IV = 'd0767a3f40012dadc027bfeb';
-  var WHERE = '3f87ec2d055edbb3d40409f1af73ba3a0ad16a8ddaf0f3d81795e3d09d5f4f2ed31d61bf34b682b995c68b1e4ec6d1fb66274e3537d6f14170497c7c';
+  var WHERE_IV = 'af04f472cdbb88d1ab9b8535';
+  var WHERE = 'c08bea39121b813fc9077dc792ee2323deb206b46667a1bacea4aac0a91dad5d75dafa40b28fa97c1a03053f099f56bf6c9971198058a3d77a5967c7';
 
   var PUSH_MS = 3000;
   var PULL_MS = 30000;
