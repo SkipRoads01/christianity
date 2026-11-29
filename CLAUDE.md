@@ -42,7 +42,10 @@ dependencies. Serve locally with `python3 -m http.server 8000`.
   text under the row as soon as the passage is entered; the text is looked up
   from the reference every time, not stored. The notes editor is `editor.js`.
   Every change saves as it is typed; each week's Save button saves and syncs
-  at once and prints the result beside it.
+  at once and prints the result beside it. On an unlocked device, Change
+  passcode seals the store address under a new passcode and prints the values
+  for `sync.js` and `worker.js`, so a forgotten passcode can be replaced from
+  any device that still opens the page.
   State lives in `localStorage` under
   `christianity.bulletins.v1` and syncs through `sync.js`. The other pages show
   the Bulletins nav link only on an unlocked device. The home-screen app has

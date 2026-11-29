@@ -56,8 +56,14 @@
         <button type="button" class="btn" id="export">Export</button>
         <button type="button" class="btn" id="import">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden />
+        <button type="button" class="btn" id="change-pass">Change passcode</button>
         <button type="button" class="btn" id="lock-again">Lock</button>
       </div>
+    </div>
+
+    <div id="rekey" hidden>
+      <p>A new passcode is ready on this device. Send Claude these four lines. After the site updates, enter the new passcode here and on your other devices. Nothing changed on this device yet.</p>
+      <textarea id="rekey-out" readonly rows="5" spellcheck="false"></textarea>
     </div>
 
     <p class="sort" id="sort" role="group" aria-label="Sort">
@@ -179,6 +185,31 @@
   $('lock-again').addEventListener('click', function () {
     Notes.lock();
     showLock('');
+  });
+
+  // Change passcode: prepare new values on this unlocked device, for Claude to
+  // write into sync.js and worker.js. tidy() here must match sync.js.
+  function tidyPass(s) { return s.trim().toLowerCase().replace(/[\s_-]+/g, '-'); }
+
+  $('change-pass').addEventListener('click', function () {
+    var a = window.prompt('New passcode. Use four or more words you will remember.');
+    if (a === null || !a.trim()) return;
+    var b = window.prompt('Type the new passcode again.');
+    if (b === null) return;
+    if (tidyPass(a) !== tidyPass(b)) {
+      window.alert('The two did not match. Nothing changed.');
+      return;
+    }
+    Notes.rekey(a).then(function (v) {
+      if (!v) { window.alert('This device is locked, so it cannot change the passcode.'); return; }
+      $('rekey-out').value = 'SALT ' + v.SALT + '\nVERIFIER ' + v.VERIFIER +
+        '\nWHERE_IV ' + v.WHERE_IV + '\nWHERE ' + v.WHERE;
+      $('rekey').hidden = false;
+      $('rekey-out').focus();
+      $('rekey-out').select();
+    }).catch(function () {
+      window.alert('This browser could not change the passcode.');
+    });
   });
 
   // ---- state -------------------------------------------------------------

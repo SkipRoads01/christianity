@@ -112,6 +112,38 @@
     try { localStorage.removeItem(KEY_NAME); } catch (e) { /* nothing stored */ }
   }
 
+  // Prepare a new passcode on an unlocked device. This device already holds
+  // the key, so it can read the store address and seal it again under the new
+  // passcode, without the old passcode. It returns the four values for sync.js
+  // and the VERIFIER for worker.js, to be written into those files and pushed.
+  // It changes nothing on this device: every device unlocks again afterward.
+  // Resolves to null if this device is locked.
+  function rekey(newTyped) {
+    if (!subtle()) return Promise.reject(new Error('no crypto'));
+    var key = remembered();
+    if (!/^[0-9a-f]{64}$/.test(key || '')) return Promise.resolve(null);
+    return where(key).then(function (address) {
+      if (address == null) return null;
+      var salt = window.crypto.getRandomValues(new Uint8Array(16));
+      var iv = window.crypto.getRandomValues(new Uint8Array(12));
+      return subtle().importKey('raw', new TextEncoder().encode(tidy(newTyped)), 'PBKDF2', false, ['deriveBits'])
+        .then(function (base) {
+          return subtle().deriveBits(
+            { name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: ROUNDS }, base, 256);
+        })
+        .then(function (bits) {
+          return Promise.all([
+            subtle().digest('SHA-256', bits).then(toHex),
+            subtle().importKey('raw', bits, 'AES-GCM', false, ['encrypt']).then(function (aes) {
+              return subtle().encrypt({ name: 'AES-GCM', iv: iv }, aes, new TextEncoder().encode(address));
+            })
+          ]).then(function (res) {
+            return { SALT: toHex(salt), VERIFIER: res[0], WHERE_IV: toHex(iv), WHERE: toHex(res[1]) };
+          });
+        });
+    });
+  }
+
   function usable(item) {
     return !!item && typeof item.id === 'string' && item.id !== '';
   }
@@ -264,5 +296,5 @@
     return { changed: changed, now: function () { exchange(); }, stop: stop };
   }
 
-  window.Notes = { unlocked: unlocked, unlock: unlock, lock: lock, sync: sync };
+  window.Notes = { unlocked: unlocked, unlock: unlock, lock: lock, rekey: rekey, sync: sync };
 }());
