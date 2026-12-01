@@ -34,8 +34,10 @@ dependencies. Serve locally with `python3 -m http.server 8000`.
   merging on book id.
 - `bulletins.html` — weekly notes on the parish bulletin, behind a passcode.
   The page lists every Sunday from the first bulletin to the one after the
-  coming Sunday, each named by its date and, from Trinity Sunday to the Sunday
-  before Advent, its number after Pentecost. The list sorts oldest or newest
+  coming Sunday, each named by its date and by its place in the church year in
+  the Book of Common Prayer's terms (of Advent, after Christmas Day, after the
+  Epiphany, in Lent, of Easter, after Pentecost), which `dayName` computes from
+  Easter and Christmas. The list sorts oldest or newest
   first, and each week opens and closes on its own. The device keeps the sort
   and the open weeks, and opens on the coming Sunday when a new week starts.
   An open week has a list of readings (first lesson, psalm, second lesson, gospel) and notes. Each reading prints its King James

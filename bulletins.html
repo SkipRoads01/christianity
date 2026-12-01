@@ -367,14 +367,73 @@
     return 'Twenty-' + unit;
   }
 
-  // The Sunday's place after Pentecost, or '' outside that season.
-  function afterPentecost(id) {
-    var sunday = fromIso(id);
-    var pentecost = easter(sunday.getFullYear());
+  function sameDay(a, b) {
+    return a.getFullYear() === b.getFullYear() &&
+      a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+
+  // The first Sunday after a date.
+  function sundayAfter(date) {
+    var s = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    var add = (7 - s.getDay()) % 7;
+    s.setDate(s.getDate() + (add === 0 ? 7 : add));
+    return s;
+  }
+
+  // The Sunday's name in the church year, in the Book of Common Prayer's terms,
+  // or '' if it has none. The temporal cycle only: the movable seasons hang on
+  // Easter, the Christmas ones on December 25.
+  function dayName(id) {
+    var d = fromIso(id);
+    var year = d.getFullYear();
+    function weeks(from) { return Math.round((d - from) / (7 * 86400000)); }
+
+    var christmas = new Date(year, 11, 25);
+    var advent = adventOf(year);
+    if (d >= advent && d < christmas) {
+      return ordinal(weeks(advent) + 1) + ' Sunday of Advent';
+    }
+    if (sameDay(d, christmas)) return 'Christmas Day';
+    if (sameDay(d, new Date(year, 0, 6))) return 'The Epiphany';
+
+    // The Sundays from December 26 to January 5.
+    var pastChristmas = d.getMonth() === 0 ? new Date(year - 1, 11, 25) : christmas;
+    var epiphany = new Date(pastChristmas.getFullYear() + 1, 0, 6);
+    if (d > pastChristmas && d < epiphany) {
+      return ordinal(weeks(sundayAfter(pastChristmas)) + 1) + ' Sunday after Christmas Day';
+    }
+
+    var easterDay = easter(year);
+    var ashWednesday = new Date(easterDay);
+    ashWednesday.setDate(ashWednesday.getDate() - 46);
+    var pentecost = new Date(easterDay);
     pentecost.setDate(pentecost.getDate() + 49);
-    if (sunday >= adventOf(sunday.getFullYear())) return '';
-    var n = Math.round((sunday - pentecost) / (7 * 86400000));
-    return n >= 1 ? ordinal(n) + ' Sunday after Pentecost' : '';
+
+    // The first Sunday after January 6 to the Sunday before Lent.
+    var firstEpiphany = sundayAfter(new Date(year, 0, 6));
+    var lastEpiphany = new Date(ashWednesday);
+    lastEpiphany.setDate(lastEpiphany.getDate() - 3);
+    if (d >= firstEpiphany && d <= lastEpiphany) {
+      if (sameDay(d, lastEpiphany)) return 'Last Sunday after the Epiphany';
+      return ordinal(weeks(firstEpiphany) + 1) + ' Sunday after the Epiphany';
+    }
+
+    var lent1 = new Date(easterDay);
+    lent1.setDate(lent1.getDate() - 42);
+    var palm = new Date(easterDay);
+    palm.setDate(palm.getDate() - 7);
+    if (sameDay(d, palm)) return 'Palm Sunday';
+    if (d >= lent1 && d < palm) return ordinal(weeks(lent1) + 1) + ' Sunday in Lent';
+
+    if (sameDay(d, easterDay)) return 'Easter Day';
+    if (sameDay(d, pentecost)) return 'Day of Pentecost';
+    if (d > easterDay && d < pentecost) return ordinal(weeks(easterDay) + 1) + ' Sunday of Easter';
+
+    if (d > pentecost && d < advent) {
+      var n = weeks(pentecost);
+      return n >= 1 ? ordinal(n) + ' Sunday after Pentecost' : '';
+    }
+    return '';
   }
 
   function find(id) {
@@ -547,7 +606,7 @@
 
   function summary(week) {
     var bits = [];
-    if (afterPentecost(week.id)) bits.push(afterPentecost(week.id));
+    if (dayName(week.id)) bits.push(dayName(week.id));
     var passages = week.readings.map(function (r) { return r.passage.trim(); })
       .filter(function (p) { return p; });
     if (passages.length) bits.push(passages.join('; '));
