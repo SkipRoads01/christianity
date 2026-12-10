@@ -1,6 +1,7 @@
 /**
  * One Worker serves two things: a copy of the static site, and the notes
- * store that keeps notes the same on every unlocked device.
+ * store that keeps notes, and the pictures pasted into them, the same on
+ * every unlocked device.
  *
  * The site is public. The store is not, and it does its own checking: every
  * request has to carry the key a device keeps once its owner has entered the
@@ -27,6 +28,14 @@ const STORES = {
 };
 
 const MAX_BODY = 2 * 1024 * 1024; // 2 MB is far more prose than this holds
+
+/**
+ * A picture pasted into a note is kept apart from the note, one KV value per
+ * picture, under the id the note refers to it by. The editor shrinks a
+ * picture to a JPEG before sending it.
+ */
+const IMAGE_PATH = /^\/api\/images\/([0-9a-f]{32})$/;
+const MAX_IMAGE = 2 * 1024 * 1024;
 
 /**
  * A deleted item stays as a marker so the deletion reaches every device.
@@ -161,6 +170,46 @@ async function handleStore(request, env, store) {
   return json(request, { error: 'Use GET or PUT.' }, 405);
 }
 
+async function handleImage(request, env, id) {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: cors(request) });
+  }
+
+  if (!(await allowed(request))) {
+    return json(request, { error: 'Locked.' }, 401);
+  }
+
+  const key = 'image:' + id;
+
+  if (request.method === 'GET') {
+    const bytes = await env.NOTES.get(key, 'arrayBuffer');
+    if (!bytes) return json(request, { error: 'No such picture.' }, 404);
+    return new Response(bytes, {
+      headers: {
+        'content-type': 'image/jpeg',
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+        ...cors(request),
+      },
+    });
+  }
+
+  if (request.method === 'PUT') {
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (bytes.length > MAX_IMAGE) {
+      return json(request, { error: 'Too large.' }, 413);
+    }
+    // Every JPEG opens with these three bytes.
+    if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
+      return json(request, { error: 'Expected a JPEG.' }, 400);
+    }
+    await env.NOTES.put(key, bytes);
+    return json(request, { id });
+  }
+
+  return json(request, { error: 'Use GET or PUT.' }, 405);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -168,6 +217,9 @@ export default {
     if (Object.prototype.hasOwnProperty.call(STORES, url.pathname)) {
       return handleStore(request, env, STORES[url.pathname]);
     }
+
+    const image = IMAGE_PATH.exec(url.pathname);
+    if (image) return handleImage(request, env, image[1]);
 
     // Asset html_handling is off, so /reading.html stays /reading.html instead
     // of redirecting to /reading. The cost is that the bare root needs mapping.

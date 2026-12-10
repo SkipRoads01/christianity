@@ -11,6 +11,8 @@
  * Notes are saved in localStorage first, so a page works offline. The store
  * is a reconciler on top: each device sends what it has, the store merges it
  * with what the other devices sent, and the device takes the result.
+ *
+ * A picture pasted into a note is kept here too. The note holds its id.
  */
 (function () {
   'use strict';
@@ -103,6 +105,7 @@
     return stretch(passcode).then(device).then(function (found) {
       if (found) {
         try { localStorage.setItem(KEY_NAME, found.key); } catch (e) { /* this visit only */ }
+        sendPictures();
       }
       return found;
     });
@@ -296,5 +299,144 @@
     return { changed: changed, now: function () { exchange(); }, stop: stop };
   }
 
-  window.Notes = { unlocked: unlocked, unlock: unlock, lock: lock, rekey: rekey, sync: sync };
+  // ---- pictures ------------------------------------------------------------
+  // A note holds a picture as an id. The picture itself is kept here, in this
+  // browser's IndexedDB, and on an unlocked device in the store as well, sent
+  // with the key like everything else. A picture is never changed once it is
+  // filed, so there is nothing to merge: a device sends the ones the store has
+  // not had from it, and fetches the ones it does not hold.
+  var IMAGE_DB = 'christianity.images';
+  var IMAGE_ID = /^[0-9a-f]{32}$/;
+  var loose = {};        // pictures this page holds when IndexedDB is out of reach
+  var urls = {};         // id -> an address good for this page
+  var asked = {};        // id -> the lookup under way
+  var opening = null;
+
+  function db() {
+    if (!opening) {
+      opening = new Promise(function (resolve, reject) {
+        var open = window.indexedDB.open(IMAGE_DB, 1);
+        open.onupgradeneeded = function () { open.result.createObjectStore('images', { keyPath: 'id' }); };
+        open.onsuccess = function () { resolve(open.result); };
+        open.onerror = open.onblocked = function () { reject(open.error); };
+      });
+    }
+    return opening;
+  }
+
+  function run(mode, work) {
+    return db().then(function (base) {
+      return new Promise(function (resolve, reject) {
+        var tx = base.transaction('images', mode);
+        var req = work(tx.objectStore('images'));
+        tx.oncomplete = function () { resolve(req && req.result); };
+        tx.onerror = tx.onabort = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  // A record is { id, bytes, sent }: the JPEG, and whether the store has it.
+  function keep(rec) {
+    return run('readwrite', function (s) { return s.put(rec); })
+      .catch(function () { loose[rec.id] = rec; });
+  }
+
+  function held(id) {
+    if (loose[id]) return Promise.resolve(loose[id]);
+    return run('readonly', function (s) { return s.get(id); })
+      .catch(function () { return null; });
+  }
+
+  function unsent() {
+    return run('readonly', function (s) { return s.getAll(); })
+      .catch(function () { return []; })
+      .then(function (all) {
+        Object.keys(loose).forEach(function (id) { all.push(loose[id]); });
+        return all.filter(function (rec) { return rec && !rec.sent; });
+      });
+  }
+
+  function address(rec) {
+    if (!urls[rec.id]) {
+      urls[rec.id] = URL.createObjectURL(new Blob([rec.bytes], { type: 'image/jpeg' }));
+    }
+    return urls[rec.id];
+  }
+
+  function upload(found, rec) {
+    return fetch(found.base + '/api/images/' + rec.id, {
+      method: 'PUT',
+      cache: 'no-store',
+      headers: { 'authorization': 'Bearer ' + found.key, 'content-type': 'image/jpeg' },
+      body: rec.bytes
+    }).then(function (r) {
+      if (!r.ok) return;
+      rec.sent = true;
+      return keep(rec);
+    }).catch(function () { /* the next visit tries again */ });
+  }
+
+  // Send every picture the store has not had from this device. A locked
+  // device sends nothing.
+  function sendPictures() {
+    return unlocked().then(function (found) {
+      if (!found || !found.base || !window.fetch) return;
+      return unsent().then(function (list) {
+        return list.reduce(function (after, rec) {
+          return after.then(function () { return upload(found, rec); });
+        }, Promise.resolve());
+      });
+    }).catch(function () { /* the next visit tries again */ });
+  }
+
+  // File a new picture. Resolves to its id and an address for this page.
+  function addPicture(blob) {
+    return blob.arrayBuffer().then(function (bytes) {
+      var rec = { id: toHex(window.crypto.getRandomValues(new Uint8Array(16))), bytes: bytes, sent: false };
+      return keep(rec).then(function () {
+        sendPictures();
+        return { id: rec.id, url: address(rec) };
+      });
+    });
+  }
+
+  function fetchPicture(id) {
+    return unlocked().then(function (found) {
+      if (!found || !found.base || !window.fetch) return null;
+      return fetch(found.base + '/api/images/' + id, {
+        cache: 'no-store',
+        headers: { 'authorization': 'Bearer ' + found.key }
+      }).then(function (r) {
+        if (!r.ok) return null;
+        return r.arrayBuffer().then(function (bytes) {
+          var rec = { id: id, bytes: bytes, sent: true };
+          return keep(rec).then(function () { return rec; });
+        });
+      });
+    }).catch(function () { return null; });
+  }
+
+  // An address for a picture, from this device or else from the store.
+  // Resolves to null when neither has it yet.
+  function pictureUrl(id) {
+    if (!IMAGE_ID.test(id || '')) return Promise.resolve(null);
+    if (urls[id]) return Promise.resolve(urls[id]);
+    if (!asked[id]) {
+      asked[id] = held(id).then(function (rec) {
+        return rec || fetchPicture(id);
+      }).then(function (rec) {
+        delete asked[id];
+        return rec ? address(rec) : null;
+      });
+    }
+    return asked[id];
+  }
+
+  sendPictures();
+  window.addEventListener('online', sendPictures);
+
+  window.Notes = {
+    unlocked: unlocked, unlock: unlock, lock: lock, rekey: rekey, sync: sync,
+    images: { add: addPicture, url: pictureUrl, send: sendPictures }
+  };
 }());

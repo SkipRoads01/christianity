@@ -265,7 +265,7 @@
   // Notes written before the editor are plain text: each line becomes a
   // paragraph. The stored note changes the next time it is edited.
   function asHtml(note) {
-    if (!note || /<\/?(p|br|b|strong|i|em|mark|ul|ol|li|blockquote|div|a|span)\b[^>]*>/i.test(note)) return note;
+    if (!note || /<\/?(p|br|b|strong|i|em|mark|ul|ol|li|blockquote|div|a|span|img)\b[^>]*>/i.test(note)) return note;
     return note.split(/\n/).filter(function (line) { return line.trim(); }).map(function (line) {
       var p = document.createElement('p');
       p.textContent = line;
@@ -274,7 +274,7 @@
   }
 
   function noteText(note) {
-    return NotesEditor.clean(note).textContent.trim();
+    return NotesEditor.sanitize(note);
   }
 
   // ---- the page ----------------------------------------------------------

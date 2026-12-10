@@ -497,12 +497,8 @@
     save();
   }
 
-  function textOf(html) {
-    return clean(html).textContent.replace(/\s+/g, ' ').trim();
-  }
-
   function isEmpty(week) {
-    if (week.notes && textOf(week.notes)) return false;
+    if (week.notes && NotesEditor.sanitize(week.notes)) return false;
     return !(week.readings || []).some(function (r) { return r && r.passage && String(r.passage).trim(); });
   }
 
@@ -554,10 +550,6 @@
       note: $('sync-state')
     });
   }
-
-  // ---- notes markup ------------------------------------------------------
-  // editor.js owns the notes editor and the check every note goes through.
-  var clean = NotesEditor.clean;
 
   // ---- the text of a reading ----------------------------------------------
   // The passage is printed under its row from the King James files that ship

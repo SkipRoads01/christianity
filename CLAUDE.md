@@ -75,10 +75,12 @@ dependencies. Serve locally with `python3 -m http.server 8000`.
   under `christianity.ptsem.v1`, one list for every course, and syncs through
   `sync.js`.
 - `editor.js` — the notes editor Bulletins, Passages, and the course pages share: bold,
-  italic, highlight, lists, quotation, links, a note attached to a
+  italic, highlight, lists, quotation, links, pasted pictures, a note attached to a
   selection, a Clear button that removes every kind of formatting from the
   selection or the paragraph the caret is in, and its own undo and redo. It also holds the tag allowlist every note passes through on
-  read and write. Research has an older editor of its own.
+  read and write. A pasted or dropped picture is shrunk to a JPEG at most
+  1600 pixels on its longer side. The note keeps only the picture's id, as
+  `<img data-image>`, never an address; `sync.js` keeps the picture. Research has an older editor of its own.
 - `passages.js` — reads a reference such as `Luke 21:5-19` or
   `1 Cor 15:20-26, 28` and prints the verses. It knows the short forms of the
   book names, ignores the letter on a half verse, picks 1 Thessalonians for
@@ -95,9 +97,12 @@ dependencies. Serve locally with `python3 -m http.server 8000`.
   Research, Passages, and Bulletins each hand it a list; it sends the list to the store,
   takes back the merged result, retries when the store is out of reach, and
   shows the state in the page's `#sync-state`. A device that has not been
-  unlocked keeps its notes to itself and sends nothing.
+  unlocked keeps its notes to itself and sends nothing. `Notes.images` keeps
+  pasted pictures in IndexedDB under `christianity.images`. An unlocked device
+  sends each picture to the store once and fetches the ones it does not hold.
 - `worker.js` — a Cloudflare Worker: a copy of the site, and the notes store at
-  `/api/notes`, `/api/passages`, and `/api/bulletins`. The store checks the key on every request
+  `/api/notes`, `/api/passages`, `/api/bulletins`, and `/api/ptsem`, with pictures at
+  `/api/images/<id>`. The store checks the key on every request
   and merges what a device sends with what it holds, newest version of each
   book or week winning, so a device with an old copy cannot remove another
   device's work. `build.sh` assembles what the Worker serves.

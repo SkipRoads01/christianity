@@ -1,6 +1,6 @@
 /**
- * The notes editor: bold, italic, highlight, lists, quotation, links, and a
- * note attached to a selection.
+ * The notes editor: bold, italic, highlight, lists, quotation, links, pasted
+ * pictures, and a note attached to a selection.
  *
  *   var el = NotesEditor.build('Notes');        // the editor's markup
  *   var off = NotesEditor.mount(el, { get, set });
@@ -14,12 +14,16 @@
   // ---- notes markup ------------------------------------------------------
   // Notes are HTML. Everything written to the page or read from a file goes
   // through this first. Only these tags survive. A link keeps a web or mail
-  // address, a note keeps its text, and nothing else keeps any attribute. The
-  // markup is parsed in a separate inert document, so nothing in it can load
-  // or run while it is being checked.
+  // address, a note keeps its text, a picture keeps the id sync.js filed it
+  // under, and nothing else keeps any attribute. A picture never keeps an
+  // address, so a note cannot load anything from another site. The markup is
+  // parsed in a separate inert document, so nothing in it can load or run
+  // while it is being checked.
   var ALLOWED = ['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'MARK', 'UL', 'OL', 'LI',
-                 'BLOCKQUOTE', 'DIV', 'A', 'SPAN'];
+                 'BLOCKQUOTE', 'DIV', 'A', 'SPAN', 'IMG'];
   var ADDRESS = /^(https?:\/\/|mailto:)/i;
+  var PICTURE = /^[0-9a-f]{32}$/;
+  var EDGE = 1600;       // a pasted picture's longer side, in pixels, at most
 
   function unwrap(el) {
     var parent = el.parentNode;
@@ -39,9 +43,11 @@
           var tag = child.tagName.toUpperCase();   // SVG and MathML names arrive in lower case
           var href = tag === 'A' ? (child.getAttribute('href') || '').trim() : '';
           var note = tag === 'SPAN' ? (child.getAttribute('data-note') || '').trim() : '';
+          var picture = tag === 'IMG' ? (child.getAttribute('data-image') || '') : '';
           var keep = ALLOWED.indexOf(tag) !== -1 &&
                      (tag !== 'A' || ADDRESS.test(href)) &&
-                     (tag !== 'SPAN' || note);
+                     (tag !== 'SPAN' || note) &&
+                     (tag !== 'IMG' || PICTURE.test(picture));
 
           if (!keep) {
             // Drop what cannot hold prose outright; unwrap the rest so the
@@ -65,6 +71,10 @@
               child.setAttribute('data-note', note);
               child.setAttribute('title', note);
             }
+            if (tag === 'IMG') {
+              child.setAttribute('data-image', picture);
+              child.setAttribute('alt', '');
+            }
             walk(child);
           }
         } else if (child.nodeType !== 3) {
@@ -80,7 +90,44 @@
   function sanitize(html) {
     var body = clean(html);
     // An emptied editor leaves a stray line break behind; store nothing.
-    return body.textContent.trim() ? body.innerHTML : '';
+    return body.textContent.trim() || body.querySelector('img') ? body.innerHTML : '';
+  }
+
+  // A pasted picture as a JPEG no longer than EDGE on its longer side.
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var src = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(src);
+        var w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) { reject(new Error('empty')); return; }
+        var scale = Math.min(1, EDGE / Math.max(w, h));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        var pen = canvas.getContext('2d');
+        pen.fillStyle = '#fff';              // JPEG has no transparency
+        pen.fillRect(0, 0, canvas.width, canvas.height);
+        pen.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function (blob) {
+          if (blob) resolve(blob); else reject(new Error('unreadable'));
+        }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(src);
+        reject(new Error('unreadable'));
+      };
+      img.src = src;
+    });
+  }
+
+  function pictureIn(transfer) {
+    var files = transfer && transfer.files ? transfer.files : [];
+    for (var i = 0; i < files.length; i++) {
+      if (/^image\//.test(files[i].type)) return files[i];
+    }
+    return null;
   }
 
   // Turn what was typed into a link address, or return '' if it is not one.
@@ -152,6 +199,20 @@
 
     notes.innerHTML = sanitize(store.get());
 
+    // A saved picture is an id. sync.js holds the picture itself and hands
+    // back an address that works on this page only.
+    function pictures() {
+      var kept = window.Notes && window.Notes.images;
+      if (!kept) return;
+      Array.prototype.forEach.call(notes.querySelectorAll('img[data-image]'), function (img) {
+        if (img.getAttribute('src')) return;
+        kept.url(img.getAttribute('data-image')).then(function (src) {
+          if (src && !img.getAttribute('src')) img.setAttribute('src', src);
+        });
+      });
+    }
+    pictures();
+
     // ---- undo ------------------------------------------------------------
     // The editor keeps its own history, because the browser's undo misses
     // the changes made here by hand, such as a highlight or a cleared quote.
@@ -182,6 +243,7 @@
       at = to;
       lastTyped = 0;
       notes.innerHTML = history[at];
+      pictures();
       notes.focus();
       var r = document.createRange();
       r.selectNodeContents(notes);
@@ -480,11 +542,38 @@
       if (e.inputType === 'historyRedo') { e.preventDefault(); step(1); }
     });
 
+    // Shrink a picture, file it with sync.js, and put it where the caret was.
+    function addPicture(file) {
+      var kept = window.Notes && window.Notes.images;
+      var r = range();
+      var at = r ? r.cloneRange() : null;
+      if (!kept) { say('This browser cannot keep pictures.'); return; }
+      shrink(file).then(kept.add).then(function (made) {
+        var img = document.createElement('img');
+        img.setAttribute('data-image', made.id);
+        img.setAttribute('alt', '');
+        img.setAttribute('src', made.url);
+        if (at && notes.contains(at.commonAncestorContainer)) {
+          at.deleteContents();
+          at.insertNode(img);
+        } else {
+          notes.appendChild(img);
+        }
+        caretAfter(img);
+        commit();
+      }, function () {
+        say('That picture cannot be read.');
+      });
+    }
+
     // Paste as plain text, so copying from a web page does not drag its
-    // styling in with it. A pasted address on its own becomes a link.
+    // styling in with it. A pasted address on its own becomes a link. A
+    // pasted picture goes in as a picture.
     notes.addEventListener('paste', function (e) {
       e.preventDefault();
       var pasted = (e.clipboardData || window.clipboardData).getData('text');
+      var picture = pictureIn(e.clipboardData);
+      if (picture && !pasted.trim()) { addPicture(picture); return; }
       var r = range();
       if (/^https?:\/\/\S+$/i.test(pasted.trim()) && address(pasted) && !around(isLink)) {
         if (r && !r.collapsed) {
@@ -499,6 +588,16 @@
         return;
       }
       document.execCommand('insertText', false, pasted);
+    });
+
+    // A dropped picture is kept the same way. Left to the browser it would
+    // show until the next save and then be gone.
+    notes.addEventListener('drop', function (e) {
+      var picture = pictureIn(e.dataTransfer);
+      if (!picture) return;
+      e.preventDefault();
+      notes.focus();
+      addPicture(picture);
     });
 
     notes.addEventListener('keydown', function (e) {
