@@ -50,7 +50,7 @@ dependencies. Serve locally with `python3 -m http.server 8000`.
   any device that still opens the page.
   State lives in `localStorage` under
   `christianity.bulletins.v1` and syncs through `sync.js`. The other pages show
-  the Bulletins nav link only on an unlocked device. The home-screen app has
+  the Worship nav link only on an unlocked device. The home-screen app has
   no address bar, so there the link shows on a locked device too and leads to
   the passcode.
 - `passages.html` — favorite passages. Each entry is a reference and a note
