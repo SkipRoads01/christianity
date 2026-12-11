@@ -55,6 +55,7 @@ dependencies. Serve locally with `python3 -m http.server 8000`.
   the passcode.
 - `passages.html` — favorite passages. Each entry is a reference and a note
   written in the `editor.js` editor, and prints its King James text the way a Bulletins reading does.
+  Under the note, each entry shows the day it was added.
   The list sorts in text order (the order of the books of the Bible, Genesis at
   the foot of the page), oldest
   first, or newest first; the

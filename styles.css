@@ -1337,6 +1337,7 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 .fav .c-notes { min-height: 3.5rem; }
 .fav .toolbar { flex-wrap: wrap; }
 .fav .passage { margin-bottom: 0; }
+.fav .f-added { color: var(--faint); font-size: 0.8125rem; margin: 0.4rem 0 0; max-width: none; text-align: right; }
 
 /* The text of a reading, printed under its row. */
 .passage { border-left: 2px solid var(--rule-strong); margin: 0.6rem 0 1.25rem; padding-left: 0.9rem; }

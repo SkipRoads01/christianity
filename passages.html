@@ -72,6 +72,7 @@
     </details>
     <p class="passage-none" hidden>No King James passage matches this.</p>
     <div class="f-note editor-here"></div>
+    <p class="f-added" hidden>Added <time></time></p>
   </li>
 </template>
 
@@ -313,6 +314,16 @@
       saved();
       render();
     });
+
+    // The day the passage was added. A passage from before the page kept
+    // that day shows the day it was last changed.
+    if (item.createdAt) {
+      var made = new Date(item.createdAt);
+      var when = row.querySelector('.f-added time');
+      when.dateTime = made.getFullYear() + '-' + ('0' + (made.getMonth() + 1)).slice(-2) + '-' + ('0' + made.getDate()).slice(-2);
+      when.textContent = made.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      row.querySelector('.f-added').hidden = false;
+    }
 
     print(row, item.passage);
     return row;
