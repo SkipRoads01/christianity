@@ -436,6 +436,138 @@
     return '';
   }
 
+  // ---- the Sunday gospel ---------------------------------------------------
+  // The gospel the Revised Common Lectionary appoints for each Sunday, in the
+  // Episcopal Church's edition. An entry with three references is Years A, B,
+  // and C; an entry with one is the same every year. "or" separates the
+  // choices the lectionary allows, and brackets mark verses it makes optional.
+  // The references come from the Vanderbilt Divinity Library's tables at
+  // lectionary.library.vanderbilt.edu, checked against lectionarypage.net.
+  // Where the Episcopal edition differs, it is followed: the First and Second
+  // Sundays after Christmas Day, and one gospel, not two, on the Second
+  // Sunday in Lent.
+  var GOSPELS = {
+    advent1: ['Matthew 24:36-44', 'Mark 13:24-37', 'Luke 21:25-36'],
+    advent2: ['Matthew 3:1-12', 'Mark 1:1-8', 'Luke 3:1-6'],
+    advent3: ['Matthew 11:2-11', 'John 1:6-8, 19-28', 'Luke 3:7-18'],
+    advent4: ['Matthew 1:18-25', 'Luke 1:26-38', 'Luke 1:39-45, (46-55)'],
+    christmasDay: 'Luke 2:1-14, (15-20) or Luke 2:(1-7), 8-20 or John 1:1-14',
+    christmas1: 'John 1:1-18',
+    holyName: 'Luke 2:15-21',
+    christmas2: 'Matthew 2:13-15, 19-23 or Luke 2:41-52 or Matthew 2:1-12',
+    epiphany: 'Matthew 2:1-12',
+    epiphany1: ['Matthew 3:13-17', 'Mark 1:4-11', 'Luke 3:15-17, 21-22'],
+    epiphany2: ['John 1:29-42', 'John 1:43-51', 'John 2:1-11'],
+    epiphany3: ['Matthew 4:12-23', 'Mark 1:14-20', 'Luke 4:14-21'],
+    epiphany4: ['Matthew 5:1-12', 'Mark 1:21-28', 'Luke 4:21-30'],
+    epiphany5: ['Matthew 5:13-20', 'Mark 1:29-39', 'Luke 5:1-11'],
+    epiphany6: ['Matthew 5:21-37', 'Mark 1:40-45', 'Luke 6:17-26'],
+    epiphany7: ['Matthew 5:38-48', 'Mark 2:1-12', 'Luke 6:27-38'],
+    epiphany8: ['Matthew 6:24-34', 'Mark 2:13-22', 'Luke 6:39-49'],
+    epiphanyLast: ['Matthew 17:1-9', 'Mark 9:2-9', 'Luke 9:28-36, (37-43a)'],
+    presentation: 'Luke 2:22-40',
+    lent1: ['Matthew 4:1-11', 'Mark 1:9-15', 'Luke 4:1-13'],
+    lent2: ['John 3:1-17', 'Mark 8:31-38', 'Luke 13:31-35'],
+    lent3: ['John 4:5-42', 'John 2:13-22', 'Luke 13:1-9'],
+    lent4: ['John 9:1-41', 'John 3:14-21', 'Luke 15:1-3, 11b-32'],
+    lent5: ['John 11:1-45', 'John 12:20-33', 'John 12:1-8'],
+    palm: ['Matthew 26:14-27:66 or Matthew 27:11-54', 'Mark 14:1-15:47 or Mark 15:1-39, (40-47)', 'Luke 22:14-23:56 or Luke 23:1-49'],
+    easter1: ['John 20:1-18 or Matthew 28:1-10', 'John 20:1-18 or Mark 16:1-8', 'John 20:1-18 or Luke 24:1-12'],
+    easter2: 'John 20:19-31',
+    easter3: ['Luke 24:13-35', 'Luke 24:36b-48', 'John 21:1-19'],
+    easter4: ['John 10:1-10', 'John 10:11-18', 'John 10:22-30'],
+    easter5: ['John 14:1-14', 'John 15:1-8', 'John 13:31-35'],
+    easter6: ['John 14:15-21', 'John 15:9-17', 'John 14:23-29 or John 5:1-9'],
+    easter7: ['John 17:1-11', 'John 17:6-19', 'John 17:20-26'],
+    pentecost: ['John 20:19-23 or John 7:37-39', 'John 15:26-27; 16:4b-15', 'John 14:8-17, (25-27)'],
+    trinity: ['Matthew 28:16-20', 'John 3:1-17', 'John 16:12-15'],
+    proper3: ['Matthew 6:24-34', 'Mark 2:13-22', 'Luke 6:39-49'],
+    proper4: ['Matthew 7:21-29', 'Mark 2:23-3:6', 'Luke 7:1-10'],
+    proper5: ['Matthew 9:9-13, 18-26', 'Mark 3:20-35', 'Luke 7:11-17'],
+    proper6: ['Matthew 9:35-10:8, (9-23)', 'Mark 4:26-34', 'Luke 7:36-8:3'],
+    proper7: ['Matthew 10:24-39', 'Mark 4:35-41', 'Luke 8:26-39'],
+    proper8: ['Matthew 10:40-42', 'Mark 5:21-43', 'Luke 9:51-62'],
+    proper9: ['Matthew 11:16-19, 25-30', 'Mark 6:1-13', 'Luke 10:1-11, 16-20'],
+    proper10: ['Matthew 13:1-9, 18-23', 'Mark 6:14-29', 'Luke 10:25-37'],
+    proper11: ['Matthew 13:24-30, 36-43', 'Mark 6:30-34, 53-56', 'Luke 10:38-42'],
+    proper12: ['Matthew 13:31-33, 44-52', 'John 6:1-21', 'Luke 11:1-13'],
+    proper13: ['Matthew 14:13-21', 'John 6:24-35', 'Luke 12:13-21'],
+    proper14: ['Matthew 14:22-33', 'John 6:35, 41-51', 'Luke 12:32-40'],
+    proper15: ['Matthew 15:(10-20), 21-28', 'John 6:51-58', 'Luke 12:49-56'],
+    proper16: ['Matthew 16:13-20', 'John 6:56-69', 'Luke 13:10-17'],
+    proper17: ['Matthew 16:21-28', 'Mark 7:1-8, 14-15, 21-23', 'Luke 14:1, 7-14'],
+    proper18: ['Matthew 18:15-20', 'Mark 7:24-37', 'Luke 14:25-33'],
+    proper19: ['Matthew 18:21-35', 'Mark 8:27-38', 'Luke 15:1-10'],
+    proper20: ['Matthew 20:1-16', 'Mark 9:30-37', 'Luke 16:1-13'],
+    proper21: ['Matthew 21:23-32', 'Mark 9:38-50', 'Luke 16:19-31'],
+    proper22: ['Matthew 21:33-46', 'Mark 10:2-16', 'Luke 17:5-10'],
+    proper23: ['Matthew 22:1-14', 'Mark 10:17-31', 'Luke 17:11-19'],
+    proper24: ['Matthew 22:15-22', 'Mark 10:35-45', 'Luke 18:1-8'],
+    proper25: ['Matthew 22:34-46', 'Mark 10:46-52', 'Luke 18:9-14'],
+    proper26: ['Matthew 23:1-12', 'Mark 12:28-34', 'Luke 19:1-10'],
+    proper27: ['Matthew 25:1-13', 'Mark 12:38-44', 'Luke 20:27-38'],
+    proper28: ['Matthew 25:14-30', 'Mark 13:1-8', 'Luke 21:5-19'],
+    proper29: ['Matthew 25:31-46', 'John 18:33-37', 'Luke 23:33-43'],
+    transfiguration: 'Luke 9:28-36',
+    allSaints: ['Matthew 5:1-12', 'John 11:32-44', 'Luke 6:20-31']
+  };
+
+  // The gospel appointed for a Sunday, or '' if the table has none. Year A
+  // begins on the First Sunday of Advent in a year divisible by three. After
+  // Trinity Sunday the lectionary counts back from Advent: Proper 29 is the
+  // last Sunday before it.
+  function gospelFor(id) {
+    var d = fromIso(id);
+    var year = d.getFullYear();
+    var advent = adventOf(year);
+    var letter = (d >= advent ? year : year - 1) % 3;
+    function weeks(from) { return Math.round((d - from) / (7 * 86400000)); }
+    function pick(key) {
+      var found = GOSPELS[key];
+      return !found ? '' : typeof found === 'string' ? found : found[letter];
+    }
+
+    // The feasts that take the place of a Sunday when they fall on one.
+    var fixed = { '12-25': 'christmasDay', '1-1': 'holyName', '1-6': 'epiphany',
+      '2-2': 'presentation', '8-6': 'transfiguration', '11-1': 'allSaints' };
+    var feast = fixed[(d.getMonth() + 1) + '-' + d.getDate()];
+    if (feast) return pick(feast);
+
+    var christmas = new Date(year, 11, 25);
+    if (d >= advent && d < christmas) return pick('advent' + (weeks(advent) + 1));
+    var pastChristmas = d.getMonth() === 0 ? new Date(year - 1, 11, 25) : christmas;
+    if (d > pastChristmas && d < new Date(pastChristmas.getFullYear() + 1, 0, 6)) {
+      return pick('christmas' + (weeks(sundayAfter(pastChristmas)) + 1));
+    }
+
+    var easterDay = easter(year);
+    function fromEaster(days) {
+      var out = new Date(easterDay);
+      out.setDate(out.getDate() + days);
+      return out;
+    }
+    var lastEpiphany = fromEaster(-49);
+    var lent1 = fromEaster(-42);
+    var palm = fromEaster(-7);
+    var pentecost = fromEaster(49);
+
+    if (sameDay(d, lastEpiphany)) return pick('epiphanyLast');
+    if (d < lastEpiphany) return pick('epiphany' + (weeks(sundayAfter(new Date(year, 0, 6))) + 1));
+    if (sameDay(d, palm)) return pick('palm');
+    if (d >= lent1 && d < palm) return pick('lent' + (weeks(lent1) + 1));
+    if (d >= easterDay && d < pentecost) return pick('easter' + (weeks(easterDay) + 1));
+    if (sameDay(d, pentecost)) return pick('pentecost');
+    if (weeks(pentecost) === 1) return pick('trinity');
+    if (d < advent) return pick('proper' + (30 - Math.round((advent - d) / (7 * 86400000))));
+    return '';
+  }
+
+  // The reference to print for a gospel: the first choice, optional verses
+  // included.
+  function gospelPassage(gospel) {
+    return gospel.split(' or ')[0].replace(/[()]/g, '');
+  }
+
   function find(id) {
     for (var i = 0; i < data.weeks.length; i++) {
       if (data.weeks[i].id === id) return data.weeks[i];
@@ -561,6 +693,10 @@
     var block = row.querySelector('.passage');
     var none = row.querySelector('.passage-none');
     var typed = reading.passage;
+    // An empty Gospel row prints the gospel the lectionary appoints.
+    if (!typed.trim() && row.gospel && /gospel/i.test(reading.label)) {
+      typed = gospelPassage(row.gospel);
+    }
     // In a Psalm row a reference with no book, such as 78:1-7, is a psalm.
     if (typed.trim() && /^\s*psalm/i.test(reading.label) && !Passages.parse(typed)) {
       typed = 'Psalm ' + typed;
@@ -619,7 +755,14 @@
         var passage = row.querySelector('.r-passage');
         name.value = reading.label;
         passage.value = reading.passage;
-        name.addEventListener('input', function () { reading.label = this.value; touch(week); printSoon(row, reading); });
+        // The appointed gospel shows in an empty Gospel field. It is not
+        // stored: a passage typed over it is what the week keeps.
+        row.gospel = gospelFor(id);
+        function suggest() {
+          passage.placeholder = row.gospel && /gospel/i.test(reading.label) ? row.gospel : 'Passage';
+        }
+        suggest();
+        name.addEventListener('input', function () { reading.label = this.value; suggest(); touch(week); printSoon(row, reading); });
         passage.addEventListener('input', function () {
           reading.passage = this.value;
           touch(week);
