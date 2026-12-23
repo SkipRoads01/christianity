@@ -37,7 +37,9 @@ dependencies. Serve locally with `python3 -m http.server 8000`.
   coming Sunday, each named by its date and by its place in the church year in
   the Book of Common Prayer's terms (of Advent, after Christmas Day, after the
   Epiphany, in Lent, of Easter, after Pentecost), which `dayName` computes from
-  Easter and Christmas. The list sorts oldest or newest
+  Easter and Christmas. `OTHER_DAYS` holds the services on a day other than a
+  Sunday; each one is listed among the Sundays by its date. December 24 on a
+  weekday is named Christmas Eve and takes the Christmas Day gospels. The list sorts oldest or newest
   first, and each week opens and closes on its own. The device keeps the sort
   and the open weeks, and opens on the coming Sunday when a new week starts.
   An open week has a list of readings (first lesson, psalm, second lesson, gospel) and notes. Each reading prints its King James

@@ -226,6 +226,9 @@
     return RENAMED.hasOwnProperty(label) ? RENAMED[label] : label;
   }
   var FIRST_WEEK = '2026-11-08';   // the first bulletin on record
+  // Services on a day other than a Sunday. Each is listed among the Sundays
+  // once the list reaches its date.
+  var OTHER_DAYS = ['2026-12-24'];
 
   var data = { version: 1, weeks: [] };
   var link = null;           // the running sync, while the page is unlocked
@@ -390,11 +393,15 @@
 
     var christmas = new Date(year, 11, 25);
     var advent = adventOf(year);
+    if (sameDay(d, christmas)) return 'Christmas Day';
+    if (sameDay(d, new Date(year, 0, 6))) return 'The Epiphany';
+    // December 24 on a weekday. On a Sunday it is the Fourth Sunday of Advent.
+    if (d.getMonth() === 11 && d.getDate() === 24 && d.getDay() !== 0) return 'Christmas Eve';
+    // Any other weekday has no name here: the rest of the names are Sundays'.
+    if (d.getDay() !== 0) return '';
     if (d >= advent && d < christmas) {
       return ordinal(weeks(advent) + 1) + ' Sunday of Advent';
     }
-    if (sameDay(d, christmas)) return 'Christmas Day';
-    if (sameDay(d, new Date(year, 0, 6))) return 'The Epiphany';
 
     // The Sundays from December 26 to January 5.
     var pastChristmas = d.getMonth() === 0 ? new Date(year - 1, 11, 25) : christmas;
@@ -532,6 +539,11 @@
       '2-2': 'presentation', '8-6': 'transfiguration', '11-1': 'allSaints' };
     var feast = fixed[(d.getMonth() + 1) + '-' + d.getDate()];
     if (feast) return pick(feast);
+    // The lectionary appoints the Christmas gospels for the evening of
+    // December 24 as well. On a Sunday the day is the Fourth Sunday of Advent.
+    if (d.getMonth() === 11 && d.getDate() === 24 && d.getDay() !== 0) return pick('christmasDay');
+    // The rest of the table is Sundays.
+    if (d.getDay() !== 0) return '';
 
     var christmas = new Date(year, 11, 25);
     if (d >= advent && d < christmas) return pick('advent' + (weeks(advent) + 1));
@@ -854,9 +866,13 @@
     shownThis = current;
 
     // Every Sunday from the first bulletin to next week is listed, written up
-    // or not, so a week that was missed can be opened and filled in.
+    // or not, so a week that was missed can be opened and filled in. So is
+    // each service on another day.
     var ids = {};
     for (var id = FIRST_WEEK; id <= next; id = plusDays(id, 7)) ids[id] = true;
+    OTHER_DAYS.forEach(function (day) {
+      if (day >= FIRST_WEEK && day <= next) ids[day] = true;
+    });
     data.weeks.forEach(function (w) {
       if (w && !w.deleted && !ids[w.id] && !isEmpty(entry(w.id))) ids[w.id] = true;
     });
